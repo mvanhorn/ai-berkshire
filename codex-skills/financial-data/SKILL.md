@@ -43,6 +43,22 @@ This skill is generated from `skills/financial-data.md` so Claude Code and Codex
 | 1（主） | **东方财富** | eastmoney.com → 搜股票代码 → 财务报表 | 直接访问 |
 | 2（副） | **巨潮资讯** | cninfo.com.cn | 原始年报/季报PDF |
 
+#### Codex 的 A 股本地数据基线
+
+研究 A 股时，Codex 应先使用仓库内置的 `tools/ashare_data.py` 建立当前数据基线，再进行更广泛的网络取数。该工具通过直连传输获取腾讯行情和东方财富搜索/财务数据，命令职责如下：
+
+| 命令 | 用途 |
+|------|------|
+| `python3 tools/ashare_data.py search <公司名>` | 仅给出公司名时，先解析沪、深、北交所股票代码 |
+| `python3 tools/ashare_data.py quote <股票代码>` | 获取最新价格、涨跌、成交和市值快照 |
+| `python3 tools/ashare_data.py valuation <股票代码>` | 获取当前 PE、PB、市值、52 周区间及市值验算基线 |
+| `python3 tools/ashare_data.py financials <股票代码>` | 获取最近财务期的收入、归母净利润、EPS、BPS、ROE 等基线 |
+
+- 请求已包含股票代码时，跳过 `search`，直接运行 `quote`、`valuation` 和 `financials`。
+- 在研究记录中注明各命令的执行时间，并把 `financials` 返回的最新报告期作为数据截止日期；不要把无日期的模型记忆当作最新数据。
+- 此工具是本地首要取数路径，不免除双源验证。可发布的价格、估值和财务数字仍须按本规范寻找第二个独立来源并交叉验证。
+- 如果某个端点不可达或字段缺失，明确保留来源缺口、缺失字段和可确认的数据截止日期，标记为低置信度；继续寻找第二来源，不得用陈旧或无日期的模型知识补值。
+
 ---
 
 ## 执行规范
