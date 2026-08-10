@@ -53,6 +53,21 @@ This skill is generated from `skills/investment-research.md` so Claude Code and 
 > - 港股：aastocks（主）+ macrotrends ADR（副）
 > - A股：东方财富（主）+ 巨潮资讯（副）
 
+#### A股本地数据路由（必须先执行）
+
+先判断研究对象是否为沪、深、北交易所的A股公司（例如公司名“招商银行”或六位股票代码）。A股目标必须在启动下方网络研究之前运行本地数据工具：股票代码未知时先搜索并确认匹配项；已提供六位股票代码时跳过 `search`。
+
+```bash
+python3 tools/ashare_data.py search {公司名}
+python3 tools/ashare_data.py quote {六位股票代码}
+python3 tools/ashare_data.py valuation {六位股票代码}
+python3 tools/ashare_data.py financials {六位股票代码}
+```
+
+检查行情日期是否对应最近交易日。命令失败、返回空数据、未提供日期，或日期不是最近交易日时，必须在报告中标注数据缺口和新鲜度状态，并继续查找可用的独立来源；不得用模型训练知识作为当前股价、市值或估值的替代值。
+
+`quote` 和 `valuation` 的结果属于同一本地数据路由，不能视为两个独立来源。当前股价、市值及关键财务数据仍须按 `skills/financial-data.md` 至少用一个独立来源交叉验证，并通过 `tools/financial_rigor.py` 做精确算术验算。
+
 使用 Task 工具启动后台 Agent，从网络收集以下数据：
 
 1. 收入结构：最近财年及近4季度分部收入、增速、毛利率
