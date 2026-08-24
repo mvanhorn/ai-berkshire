@@ -29,6 +29,20 @@
 | 1（主） | **东方财富** | eastmoney.com → 搜股票代码 → 财务报表 | 直接访问 |
 | 2（副） | **巨潮资讯** | cninfo.com.cn | 原始年报/季报PDF |
 
+#### A股当前行情工具（必须执行）
+
+仓库内的 `tools/ashare_data.py` 通过腾讯行情获取带市场观测时间的当前价格。只有公司名时先解析代码，再获取行情和估值：
+
+```bash
+python3 ~/ai-berkshire/tools/ashare_data.py search {公司名}
+python3 ~/ai-berkshire/tools/ashare_data.py quote {股票代码}
+python3 ~/ai-berkshire/tools/ashare_data.py valuation {股票代码}
+```
+
+- 将 `quote` / `valuation` 输出的 `行情时间`（Asia/Shanghai）作为当前价格、市值和估值数据的截止时间，并在报告中一并标注。
+- 腾讯是当前行情快照来源，不替代双源核验。使用东方财富独立核对当前价格和市值；使用东方财富与巨潮资讯核对总股本及财务数据。
+- 任一行情命令失败或返回无效数据时，记录**数据缺口**和失败命令。不得用无日期的历史价格、搜索摘要或旧报告价格冒充“最新”数据，也不得继续依赖该价格进行市值和估值计算。
+
 ---
 
 ## 执行规范

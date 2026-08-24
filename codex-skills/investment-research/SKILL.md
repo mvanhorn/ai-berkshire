@@ -53,6 +53,25 @@ This skill is generated from `skills/investment-research.md` so Claude Code and 
 > - 港股：aastocks（主）+ macrotrends ADR（副）
 > - A股：东方财富（主）+ 巨潮资讯（副）
 
+#### A股当前价格获取（分析前必须执行）
+
+研究A股公司时，先确认本次研究的执行日期。若用户只提供公司名，先解析股票代码：
+
+```bash
+python3 ~/ai-berkshire/tools/ashare_data.py search {公司名}
+```
+
+确定代码后，在市值验算或任何估值分析前获取腾讯当前行情和估值快照：
+
+```bash
+python3 ~/ai-berkshire/tools/ashare_data.py quote {股票代码}
+python3 ~/ai-berkshire/tools/ashare_data.py valuation {股票代码}
+```
+
+将命令输出的 `行情时间`（Asia/Shanghai）作为报告的**股价截止时间**，当前价、市值和估值指标都必须附带该时间。腾讯行情只负责提供当前快照；仍须按 `skills/financial-data.md` 使用东方财富核对行情/市值，并结合东方财富、巨潮资讯核对总股本和财务数据，满足独立来源交叉验证要求。
+
+如果 `search` 无法确认唯一代码，或 `quote` / `valuation` 命令失败，不得把无日期的历史价格或旧报告价格写成“最新”。在报告中记录明确的**数据缺口**、失败命令和已确认的研究执行日期；补齐带时间戳的当前价格后，才能继续市值或估值计算。
+
 使用 Task 工具启动后台 Agent，从网络收集以下数据：
 
 1. 收入结构：最近财年及近4季度分部收入、增速、毛利率

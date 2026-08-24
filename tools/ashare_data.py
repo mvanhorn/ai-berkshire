@@ -18,6 +18,7 @@ import json
 import os
 import subprocess
 import sys
+from datetime import datetime
 from decimal import Decimal, ROUND_HALF_EVEN
 
 _TIMEOUT = 15
@@ -73,6 +74,15 @@ def _parse_qq_quote(raw: str) -> dict:
     fields = raw[start + 1:end].split("~")
     if len(fields) < 50:
         return {}
+    try:
+        price = Decimal(fields[3])
+        observed_at = datetime.strptime(fields[30], "%Y%m%d%H%M%S")
+    except (ValueError, ArithmeticError):
+        return {}
+    if not fields[1].strip() or not fields[2].strip():
+        return {}
+    if not price.is_finite() or price <= 0:
+        return {}
     return {
         "name": fields[1],
         "code": fields[2],
@@ -82,6 +92,7 @@ def _parse_qq_quote(raw: str) -> dict:
         "volume": fields[6],         # 手
         "buy_vol": fields[7],
         "sell_vol": fields[8],
+        "observed_at": observed_at.strftime("%Y-%m-%d %H:%M:%S"),
         "high": fields[33] if len(fields) > 33 else fields[3],
         "low": fields[34] if len(fields) > 34 else fields[3],
         "change_pct": fields[32],
@@ -131,12 +142,13 @@ def cmd_quote(code: str):
     raw = _curl(f"https://qt.gtimg.cn/q={qq_code}")
     d = _parse_qq_quote(raw)
     if not d:
-        print(f"❌ 未找到股票 {code}")
-        return
+        print(f"❌ 未找到或行情数据无效: {code}")
+        return 1
 
     print("=" * 60)
     print(f"实时行情: {d['name']} ({d['code']})")
     print("=" * 60)
+    print(f"  行情时间:     {d['observed_at']} (Asia/Shanghai)")
     print(f"  当前价:     {d['price']}")
     print(f"  涨跌幅:     {d['change_pct']}%")
     print(f"  涨跌额:     {d['change_amt']}")
@@ -153,6 +165,7 @@ def cmd_quote(code: str):
     print(f"  换手率:     {d['turnover_rate']}%")
     print(f"  52周最高:   {d['high_52w']}")
     print(f"  52周最低:   {d['low_52w']}")
+    return 0
 
 
 def cmd_valuation(code: str):
@@ -161,8 +174,8 @@ def cmd_valuation(code: str):
     raw = _curl(f"https://qt.gtimg.cn/q={qq_code}")
     d = _parse_qq_quote(raw)
     if not d:
-        print(f"❌ 未找到股票 {code}")
-        return
+        print(f"❌ 未找到或行情数据无效: {code}")
+        return 1
 
     price = d["price"]
     market_cap_yi = d["market_cap"]
@@ -170,6 +183,7 @@ def cmd_valuation(code: str):
     print("=" * 60)
     print(f"估值指标: {d['name']} ({d['code']})")
     print("=" * 60)
+    print(f"  行情时间:     {d['observed_at']} (Asia/Shanghai)")
     print(f"  当前价:     {price}")
     print(f"  总市值:     {market_cap_yi}亿")
     print(f"  流通市值:   {d['float_cap']}亿")
@@ -190,6 +204,7 @@ def cmd_valuation(code: str):
         print(f"  市值验算:   ✅ 一致（推算法，偏差 {float(diff):.1f}%）")
     except Exception:
         pass
+    return 0
 
 
 def cmd_financials(code: str):
@@ -329,8 +344,8 @@ def main():
         "valuation": lambda: cmd_valuation(args.code),
         "search": lambda: cmd_search(args.keyword),
     }
-    cmds[args.command]()
+    return cmds[args.command]()
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
